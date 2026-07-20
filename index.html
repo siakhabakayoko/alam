@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23003E29'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALAM Africa - Carbon Management</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <!-- jsPDF CDN for client-side PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" aria-label="Navigation principale">
+      <div class="sidebar-brand">
+        <img src="/LogoALAM.svg" class="brand-logo-img" alt="ALAM Logo" />
+        <div class="brand-details">
+          <span class="brand-subtitle">Africa - Carbon Management</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="#overview" class="menu-item active" id="menu-overview">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" />
+            <rect x="14" y="3" width="7" height="5" />
+            <rect x="14" y="12" width="7" height="9" />
+            <rect x="3" y="16" width="7" height="5" />
+          </svg>
+          <span class="menu-text" data-i18n="menu_overview">Overview</span>
+        </a>
+        <a href="#emissions" class="menu-item" id="menu-emissions">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span class="menu-text" data-i18n="menu_emissions">Émissions</span>
+        </a>
+        <a href="#decarbonization" class="menu-item" id="menu-decarbonization">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 3.5 1 9.8A7 7 0 0 1 11 20z" />
+            <path d="M9 22v-4" />
+          </svg>
+          <span class="menu-text" data-i18n="menu_decarbonization">Décarbonation</span>
+        </a>
+        <a href="#ai-advisor" class="menu-item" id="menu-ai-advisor">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+          <span class="menu-text" data-i18n="menu_ai_advisor">AI Advisor</span>
+        </a>
+        <a href="#settings" class="menu-item" id="menu-settings">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="menu-text" data-i18n="menu_settings">Settings</span>
+        </a>
+      </nav>
+
+      <button class="btn-report" id="btn-generate-report">
+        <svg class="report-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+          <polyline points="10 9 9 9 8 9" />
+        </svg>
+        <span data-i18n="btn_generate_report">Generate Report</span>
+      </button>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <img src="/LogoALAM.svg" class="app-logo-img" alt="ALAM Logo" />
+          <!-- Connection Status -->
+          <div class="status-indicator online" id="connection-status" role="status">
+            <span class="status-dot"></span>
+            <span class="status-text" id="connection-status-text" data-i18n="status_online">En ligne</span>
+          </div>
+          <!-- Offline Simulation Toggle -->
+          <button class="btn-sim-offline" id="btn-toggle-offline" title="Simuler une déconnexion" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" class="offline-toggle-icon">
+              <path
+                d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.5M5 12.5a10.94 10.94 0 0 1 5.83-2.84M8.5 16a7 7 0 0 1 7 0M12 20h.01" />
+            </svg>
+            <span data-i18n="btn_sim_offline">Mode Test Réseau</span>
+          </button>
+        </div>
+
+        <!-- Main Nav Tabs -->
+        <nav class="top-nav-tabs" aria-label="Navigation secondaire">
+          <a href="#dashboard" class="tab-item active" data-i18n="tab_dashboard">Dashboard</a>
+          <a href="#projects" class="tab-item" data-i18n="tab_projects">Projects</a>
+          <a href="#reports" class="tab-item" data-i18n="tab_reports">Reports</a>
+          <a href="#registry" class="tab-item" data-i18n="tab_registry">Registry</a>
+        </nav>
+
+        <div class="top-bar-right">
+          <!-- Language Dropdown -->
+          <div class="language-selector">
+            <span class="lang-label" data-i18n="language_label">language</span>
+            <div class="custom-select-wrapper">
+              <select id="lang-select" aria-label="Choisir la langue">
+                <option value="fr">FR</option>
+                <option value="en">EN</option>
+                <option value="ar">AR</option>
+                <option value="pt">PT</option>
+                <option value="sw">SW</option>
+              </select>
+              <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Signal Icon -->
+          <svg class="top-icon signal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h.01M8.5 16.5A5 5 0 0 1 15.5 16.5M5 13a10 10 0 0 1 14 0M1.5 9.5a15 15 0 0 1 21 0" />
+          </svg>
+
+          <!-- Notifications -->
+          <div class="notification-bell-wrapper">
+            <button class="btn-icon" aria-label="Notifications" id="btn-notifications">
+              <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span class="notification-badge" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <!-- User Avatar -->
+          <div class="user-profile">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=100"
+              alt="Avatar utilisateur" class="user-avatar" />
+          </div>
+        </div>
+      </header>
+
+      <!-- TAB PANELS -->
+      <div class="tab-content" id="tab-dashboard">
+        <!-- DASHBOARD GRID -->
+        <div class="dashboard-grid">
+
+          <!-- ROW 1 -->
+          <!-- Card 1: Emissions YTD -->
+          <section class="grid-card ytd-emissions-card" aria-labelledby="title-ytd-emissions">
+            <h2 id="title-ytd-emissions" class="card-title" data-i18n="card_emissions_ytd">Émissions Totales (YTD)</h2>
+            <div class="emissions-value-container">
+              <div class="emissions-metric">
+                <span class="metric-number" id="metric-total-emissions">1,450</span>
+                <span class="metric-unit">tCO2e</span>
+                <button class="info-tooltip-trigger" aria-label="Plus d'informations sur l'unité tCO2e"
+                  data-tooltip="total_emissions_tooltip">?</button>
+              </div>
+            </div>
+            <div class="comparison-badge positive">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" class="badge-arrow">
+                <line x1="7" y1="17" x2="17" y2="7" />
+                <polyline points="7 7 17 7 17 17" />
+              </svg>
+              <span>-5% vs last year</span>
+            </div>
+          </section>
+
+          <!-- Card 2: Scope breakdown -->
+          <section class="grid-card scope-breakdown-card" aria-labelledby="title-scope-breakdown">
+            <h2 id="title-scope-breakdown" class="card-title" data-i18n="card_scope_distribution">Répartition par Scope
+            </h2>
+            <div class="scope-bars-container">
+              <!-- Scope 1 -->
+              <div class="scope-bar-item">
+                <div class="scope-info">
+                  <span class="scope-name">Scope 1</span>
+                  <div class="scope-value-wrapper">
+                    <span class="scope-value" id="val-scope1">320</span>
+                    <span class="scope-unit">t</span>
+                    <button class="info-tooltip-trigger" aria-label="Explications Scope 1"
+                      data-tooltip="scope1_tooltip">?</button>
+                  </div>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill scope1-fill" style="width: 22%"></div>
+                </div>
+              </div>
+              <!-- Scope 2 -->
+              <div class="scope-bar-item">
+                <div class="scope-info">
+                  <span class="scope-name">Scope 2</span>
+                  <div class="scope-value-wrapper">
+                    <span class="scope-value" id="val-scope2">180</span>
+                    <span class="scope-unit">t</span>
+                    <button class="info-tooltip-trigger" aria-label="Explications Scope 2"
+                      data-tooltip="scope2_tooltip">?</button>
+                  </div>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill scope2-fill" style="width: 12%"></div>
+                </div>
+              </div>
+              <!-- Scope 3 -->
+              <div class="scope-bar-item">
+                <div class="scope-info">
+                  <span class="scope-name">Scope 3</span>
+                  <div class="scope-value-wrapper">
+                    <span class="scope-value" id="val-scope3">950</span>
+                    <span class="scope-unit">t</span>
+                    <button class="info-tooltip-trigger" aria-label="Explications Scope 3"
+                      data-tooltip="scope3_tooltip">?</button>
+                  </div>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill scope3-fill" style="width: 66%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 3: SBTi Target -->
+          <section class="grid-card sbti-target-card" aria-labelledby="title-sbti-target">
+            <div class="sbti-layout">
+              <div class="sbti-info">
+                <h2 id="title-sbti-target" class="card-title" data-i18n="card_sbti_objectives">Objectifs SBTi (2030)
+                </h2>
+                <div class="sbti-attainment">
+                  <span class="attainment-number" id="sbti-attainment-val">68%</span>
+                  <span class="attainment-label" data-i18n="sbti_attained">atteint</span>
+                </div>
+                <div class="sbti-trajectory">
+                  <span class="trajectory-label" data-i18n="sbti_trajectory_title">Sur la trajectoire</span>
+                  <span class="trajectory-target">1.5°C</span>
+                  <button class="info-tooltip-trigger" aria-label="Explications SBTi et trajectoire de température"
+                    data-tooltip="sbti_tooltip">?</button>
+                </div>
+              </div>
+              <div class="sbti-chart-container">
+                <!-- Circular gauge -->
+                <svg class="circular-gauge" viewBox="0 0 100 100">
+                  <circle class="gauge-track" cx="50" cy="50" r="40" />
+                  <circle class="gauge-fill" cx="50" cy="50" r="40" stroke-dasharray="251.2"
+                    stroke-dashoffset="80.38" />
+                </svg>
+                <div class="gauge-inner-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" class="flag-icon">
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                    <line x1="4" y1="22" x2="4" y2="15" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ROW 2 -->
+          <!-- Card 4: Monthly Chart -->
+          <section class="grid-card monthly-evolution-card" aria-labelledby="title-monthly-evolution">
+            <div class="chart-header">
+              <h2 id="title-monthly-evolution" class="card-title" data-i18n="card_monthly_evolution">Évolution mensuelle
+                des émissions</h2>
+              <div class="chart-toggle-group" role="group" aria-label="Période d'affichage">
+                <button class="btn-toggle active" id="btn-toggle-12m" data-i18n="toggle_12m">12 Mois</button>
+                <button class="btn-toggle" id="btn-toggle-total" data-i18n="toggle_total">Total</button>
+              </div>
+            </div>
+            <div class="monthly-chart-wrapper">
+              <!-- Custom Bar Chart (stacked) -->
+              <div class="bar-chart-container" id="emissions-bar-chart">
+                <div class="chart-y-axis">
+                  <span>200</span>
+                  <span>150</span>
+                  <span>100</span>
+                  <span>50</span>
+                  <span>0</span>
+                </div>
+                <div class="chart-bars" id="monthly-bars-anchor">
+                  <!-- JS inserts bars here -->
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 5: Sector Benchmark -->
+          <section class="grid-card sector-benchmark-card" aria-labelledby="title-sector-benchmark">
+            <h2 id="title-sector-benchmark" class="card-title" data-i18n="card_sector_benchmark">Benchmark Sectoriel
+            </h2>
+            <div class="benchmark-list">
+              <!-- Your Performance -->
+              <div class="benchmark-item">
+                <div class="benchmark-info">
+                  <span class="benchmark-label" data-i18n="benchmark_your_performance">Votre Performance</span>
+                  <div class="benchmark-value-wrapper">
+                    <span class="benchmark-value highlight-value" id="bench-val-yours">4.2</span>
+                    <span class="benchmark-unit">t/salarié</span>
+                  </div>
+                </div>
+                <div class="benchmark-bar-track">
+                  <div class="benchmark-bar-fill yours-fill" style="width: 52%"></div>
+                </div>
+              </div>
+              <!-- Sector Avg Africa -->
+              <div class="benchmark-item">
+                <div class="benchmark-info">
+                  <span class="benchmark-label" data-i18n="benchmark_sector_avg">Moyenne Sectorielle (Afrique)</span>
+                  <div class="benchmark-value-wrapper">
+                    <span class="benchmark-value" id="bench-val-sector">5.8</span>
+                    <span class="benchmark-unit">t/salarié</span>
+                  </div>
+                </div>
+                <div class="benchmark-bar-track">
+                  <div class="benchmark-bar-fill sector-fill" style="width: 72%"></div>
+                </div>
+              </div>
+              <!-- National Avg -->
+              <div class="benchmark-item">
+                <div class="benchmark-info">
+                  <span class="benchmark-label" data-i18n="benchmark_national_avg">Moyenne Nationale</span>
+                  <div class="benchmark-value-wrapper">
+                    <span class="benchmark-value" id="bench-val-national">6.1</span>
+                    <span class="benchmark-unit">t/salarié</span>
+                  </div>
+                </div>
+                <div class="benchmark-bar-track">
+                  <div class="benchmark-bar-fill national-fill" style="width: 76%"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Alert / Quote block -->
+            <div class="benchmark-alert-box">
+              <span class="quote-mark">"</span>
+              <p class="benchmark-quote-text" id="benchmark-feedback" data-i18n="benchmark_feedback_text">
+                Vous performez 27% mieux que la moyenne régionale de votre secteur (Agro-industrie).
+              </p>
+            </div>
+          </section>
+
+          <!-- ROW 3 -->
+          <!-- Card 6: Priority Emission Sources -->
+          <section class="grid-card priority-sources-card" aria-labelledby="title-priority-sources">
+            <div class="card-header-with-badge">
+              <h2 id="title-priority-sources" class="card-title" data-i18n="card_priority_sources">Postes Émetteurs
+                Prioritaires</h2>
+              <button class="badge-priority active" id="btn-toggle-8020" aria-pressed="true"
+                title="Filtrer selon la règle de Pareto des 80%">
+                <span data-i18n="badge_rule_8020">Règle 80/20</span>
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="priority-sources-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="th_source">SOURCE D'ÉMISSION</th>
+                    <th scope="col" class="text-right" data-i18n="th_volume">VOLUME (TCO2E)</th>
+                    <th scope="col" class="text-right" data-i18n="th_total_pct">% TOTAL</th>
+                    <th scope="col" class="text-center" data-i18n="th_trend">TENDANCE</th>
+                  </tr>
+                </thead>
+                <tbody id="priority-sources-tbody">
+                  <!-- Generated and updated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Card 7: IA Assistant -->
+          <section class="grid-card ai-advisor-card" aria-labelledby="title-ai-advisor-card">
+            <div class="ai-advisor-header">
+              <div class="ai-avatar-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
+              <div class="ai-title-wrapper">
+                <h2 id="title-ai-advisor-card" class="card-title" data-i18n="card_ai_assistant">Assistant IA</h2>
+                <span class="ai-subtitle" data-i18n="card_ai_subtitle">Recommandations de décarbonation</span>
+              </div>
+            </div>
+
+            <!-- Recommendation Cards Stack -->
+            <div class="recommendations-container" id="recs-stack">
+              <!-- Rec 1: Solar Hybridization -->
+              <div class="rec-card" id="rec-solar">
+                <div class="rec-top">
+                  <h3 class="rec-title" data-i18n="rec_solar_title">Hybridation solaire du groupe électrogène</h3>
+                  <span class="rec-reduction-badge">-120 tCO2e</span>
+                </div>
+                <div class="rec-bottom">
+                  <div class="rec-cost" aria-label="Budget : 2 sur 3">
+                    <span class="cost-colored">€€</span><span class="cost-muted">€</span>
+                  </div>
+                  <button class="btn-simulate" data-rec-id="solar" data-i18n="btn_simulate_impact">Simuler
+                    l'impact</button>
+                </div>
+              </div>
+
+              <!-- Rec 2: Logistics optimization -->
+              <div class="rec-card" id="rec-logistics">
+                <div class="rec-top">
+                  <h3 class="rec-title" data-i18n="rec_logistics_title">Optimisation logistique dernier kilomètre</h3>
+                  <span class="rec-reduction-badge">-45 tCO2e</span>
+                </div>
+                <div class="rec-bottom">
+                  <div class="rec-cost" aria-label="Budget : 1 sur 3">
+                    <span class="cost-colored">€</span><span class="cost-muted">€€</span>
+                  </div>
+                  <button class="btn-simulate" data-rec-id="logistics" data-i18n="btn_simulate_impact">Simuler
+                    l'impact</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chatbot interface in the Advisor card -->
+            <div class="chat-interface-wrapper">
+              <div class="chat-history-overlay" id="chat-overlay">
+                <div class="chat-messages" id="chat-messages-container">
+                  <!-- Messages will appear here -->
+                </div>
+              </div>
+              <form class="chat-input-form" id="chat-form">
+                <input type="text" id="chat-input" data-i18n-placeholder="chat_placeholder"
+                  placeholder="Posez une question sur vos données..." autocomplete="off" required />
+                <button type="submit" class="btn-chat-send" aria-label="Envoyer le message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- PROJECTS TAB CONTENT -->
+      <div class="tab-content hidden" id="tab-projects">
+        <div class="projects-container">
+          <header class="projects-header">
+            <div>
+              <h2 class="projects-view-title" data-i18n="projects_title">Projets de Décarbonation</h2>
+              <p class="projects-view-subtitle" data-i18n="projects_subtitle">Gérez et suivez le déploiement de vos
+                leviers de réduction d'émissions.</p>
+            </div>
+            <button class="btn-new-project" id="btn-add-project-modal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="btn-plus-icon"
+                style="width:16px;height:16px;">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span data-i18n="btn_new_project">Nouveau Projet</span>
+            </button>
+          </header>
+
+          <!-- Projects Stats Summary Bar -->
+          <div class="projects-stats-grid">
+            <div class="proj-stat-card">
+              <span class="proj-stat-label" data-i18n="stat_active_projects">Projets Actifs</span>
+              <span class="proj-stat-value" id="stat-active-count">2</span>
+            </div>
+            <div class="proj-stat-card">
+              <span class="proj-stat-label" data-i18n="stat_planned_reduction">Réduction Globale Planifiée</span>
+              <div class="proj-stat-metric">
+                <span class="proj-stat-val" id="stat-total-reduction">165</span>
+                <span class="proj-stat-unit">tCO2e/an</span>
+              </div>
+            </div>
+            <div class="proj-stat-card">
+              <span class="proj-stat-label" data-i18n="stat_committed_budget">Budget Global Engagé</span>
+              <div class="proj-stat-metric">
+                <span class="proj-stat-val" id="stat-total-budget">12 500</span>
+                <span class="proj-stat-unit">€</span>
+              </div>
+            </div>
+            <div class="proj-stat-card">
+              <span class="proj-stat-label" data-i18n="stat_sbti_attainment">Objectif SBTi Prévisionnel</span>
+              <span class="proj-stat-value text-accent" id="stat-sbti-attainment">79%</span>
+            </div>
+          </div>
+
+          <!-- Projects Cards Grid List -->
+          <div class="projects-cards-list" id="projects-list-container">
+            <!-- Rendered Dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL : SCENARIO SIMULATION DETAIL -->
+  <div class="modal-backdrop hidden" id="modal-simulation" role="dialog" aria-modal="true"
+    aria-labelledby="modal-sim-title">
+    <div class="modal-card">
+      <button class="modal-close-btn" id="modal-close" aria-label="Fermer la fenêtre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <header class="modal-header">
+        <div class="modal-badge-container">
+          <span class="modal-badge-category" id="modal-sim-cat" data-i18n="modal_decarbonation_scen">Scénario de
+            Décarbonation</span>
+          <span class="modal-badge-reduction" id="modal-sim-reduction">-120 tCO2e</span>
+        </div>
+        <h2 class="modal-title" id="modal-sim-title">Hybridation solaire du groupe électrogène</h2>
+      </header>
+
+      <div class="modal-body">
+        <div class="modal-metrics-grid">
+          <div class="modal-metric-card">
+            <span class="modal-metric-label" data-i18n="modal_budget">Budget Estimé</span>
+            <span class="modal-metric-value" id="modal-sim-budget">€€</span>
+          </div>
+          <div class="modal-metric-card">
+            <span class="modal-metric-label" data-i18n="modal_difficulty">Difficulté</span>
+            <span class="modal-metric-value text-capitalize" id="modal-sim-difficulty"
+              data-i18n="difficulty_medium">Moyen</span>
+          </div>
+          <div class="modal-metric-card">
+            <span class="modal-metric-label" data-i18n="modal_timeline">Calendrier</span>
+            <span class="modal-metric-value" id="modal-sim-timeline">6 mois</span>
+          </div>
+          <div class="modal-metric-card">
+            <span class="modal-metric-label" data-i18n="modal_responsible">Responsable</span>
+            <span class="modal-metric-value" id="modal-sim-responsible">Opérations / R&D</span>
+          </div>
+        </div>
+
+        <div class="modal-text-section">
+          <h3 class="modal-subtitle" data-i18n="modal_description_title">Description de l'action</h3>
+          <p class="modal-description-paragraph" id="modal-sim-desc">
+            Installation d'un parc de panneaux photovoltaïques couplé à un système de stockage par batteries pour
+            réduire de 60% la consommation de gasoil des générateurs du site principal.
+          </p>
+        </div>
+
+        <div class="modal-impact-projection">
+          <h3 class="modal-subtitle" data-i18n="modal_temperature_title">Impact sur l'Alignement SBTi (Température)</h3>
+          <div class="projection-gauge-bar">
+            <div class="projection-level current-level" style="left: 68%" title="Alignement actuel : 1.8°C (68% SBTi)">
+            </div>
+            <div class="projection-level simulated-level" style="left: 82%"
+              title="Alignement simulé : 1.5°C (82% SBTi)"></div>
+            <div class="gauge-labels">
+              <span class="label-left">>2.0°C (Inaligné)</span>
+              <span class="label-mid">1.8°C (Trajectoire 2°C)</span>
+              <span class="label-right">1.5°C (Trajectoire 1.5°C)</span>
+            </div>
+          </div>
+          <p class="projection-explanation" id="modal-sim-temp-impact">
+            Ce scénario permettrait d'accélérer l'atteinte de l'objectif 2030 en évitant d'importantes émissions Scope
+            1, rapprochant ALAM Africa de l'alignement strict 1.5°C (hausse du score SBTi à 82%).
+          </p>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button class="btn-modal-cancel" id="btn-modal-cancel" data-i18n="btn_cancel">Fermer</button>
+        <button class="btn-modal-apply" id="btn-modal-apply" data-i18n="btn_apply_recommendation">Appliquer la
+          recommandation</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL : ADD NEW PROJECT -->
+  <div class="modal-backdrop hidden" id="modal-new-project" role="dialog" aria-modal="true"
+    aria-labelledby="modal-project-title">
+    <div class="modal-card">
+      <button class="modal-close-btn" id="modal-project-close" aria-label="Fermer la fenêtre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <header class="modal-header">
+        <h2 class="modal-title" id="modal-project-title" data-i18n="modal_project_title">Ajouter un Nouveau Projet
+        </h2>
+      </header>
+
+      <form id="form-new-project">
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label for="project-name"
+              style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+              data-i18n="form_project_name">Nom du projet</label>
+            <input type="text" id="project-name" required placeholder="Ex: Remplacement chaudière biomasse"
+              style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+          </div>
+
+          <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
+            <div style="flex: 1;">
+              <label for="project-scope"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_scope">Scope ciblé</label>
+              <select id="project-scope"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem; background-color:#ffffff;">
+                <option value="Scope 1">Scope 1 (Direct)</option>
+                <option value="Scope 2">Scope 2 (Électricité)</option>
+                <option value="Scope 3">Scope 3 (Chaîne de valeur)</option>
+              </select>
+            </div>
+            <div style="flex: 1;">
+              <label for="project-site"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_site">Site d'exploitation</label>
+              <input type="text" id="project-site" required placeholder="Ex: Douala, Cameroun"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
+            <div style="flex: 1;">
+              <label for="project-reduction"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_reduction">Réduction (tCO2e/an)</label>
+              <input type="number" id="project-reduction" required min="1" placeholder="Ex: 85"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+            </div>
+            <div style="flex: 1;">
+              <label for="project-budget"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_budget">Budget (€)</label>
+              <input type="number" id="project-budget" required min="0" placeholder="Ex: 5000"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+            </div>
+            <div style="flex: 1;">
+              <label for="project-difficulty"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_difficulty">Difficulté</label>
+              <select id="project-difficulty"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem; background-color:#ffffff;">
+                <option value="Facile" data-i18n="difficulty_easy">Facile</option>
+                <option value="Moyen" data-i18n="difficulty_medium">Moyen</option>
+                <option value="Difficile" data-i18n="difficulty_hard">Difficile</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+            <div style="flex: 1;">
+              <label for="project-timeline"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_timeline">Durée estimée</label>
+              <input type="text" id="project-timeline" required placeholder="Ex: 6 mois"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+            </div>
+            <div style="flex: 1;">
+              <label for="project-responsible"
+                style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.375rem; color: var(--color-text-muted);"
+                data-i18n="form_project_responsible">Responsable</label>
+              <input type="text" id="project-responsible" required placeholder="Ex: Services Techniques"
+                style="width:100%; padding:0.65rem 1rem; border:1px solid var(--color-border); border-radius:6px; outline:none; font-family:var(--font-sans); font-size:0.875rem;" />
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="btn-modal-cancel" id="btn-project-cancel" data-i18n="btn_cancel">Fermer</button>
+          <button type="submit" class="btn-modal-apply" data-i18n="btn_create_project">Créer le projet</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- UI Tooltips container -->
+  <div id="tooltip-bubble" class="tooltip-bubble hidden" role="tooltip"></div>
+
+  <!-- Offline Sync Toast -->
+  <div class="sync-toast hidden" id="sync-toast" role="alert" aria-live="assertive">
+    <svg class="sync-toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+    </svg>
+    <span class="sync-toast-text" id="sync-toast-text">Synchronisation des données hors-ligne réussie !</span>
+  </div>
+
+  <!-- Script Injection -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
