@@ -918,7 +918,7 @@ Consignes de réponse :
         state.chatMessages.push(loadingMessage);
         renderChatHistory();
 
-        fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -934,7 +934,10 @@ Consignes de réponse :
         })
         .then(response => {
           if (!response.ok) {
-            throw new Error('Erreur API Gemini');
+            return response.text().then(text => {
+              console.error('Gemini API Error Response:', text);
+              throw new Error('Erreur API Gemini: ' + text);
+            });
           }
           return response.json();
         })
