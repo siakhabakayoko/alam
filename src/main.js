@@ -673,6 +673,107 @@ function t(key) {
   return dict[key] || key;
 }
 
+// Send chat message to Gemini or simulated fallback
+function sendUserMessage(userText) {
+  if (!userText) return;
+
+  // Add user message
+  state.chatMessages.push({ sender: 'user', text: userText });
+  renderChatHistory();
+  saveStateToLocalStorage();
+
+  // Trigger bot answer
+  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  if (apiKey && state.isOnline) {
+    const systemPrompt = `Tu es l'assistant IA d'ALAM Africa, une application de gestion de l'empreinte carbone pour l'agro-industrie en Afrique.
+Ton rôle est d'analyser les données de carbone de l'entreprise et de conseiller l'utilisateur sur sa stratégie de décarbonation.
+
+Voici les données actuelles de l'entreprise :
+- Émissions Totales YTD : ${baseData.emissionsYTD} tCO2e
+- Répartition par Scope : Scope 1: ${baseData.scopes.scope1} tCO2e, Scope 2: ${baseData.scopes.scope2} tCO2e, Scope 3: ${baseData.scopes.scope3} tCO2e
+- Taux d'atteinte de l'objectif SBTi (2030) : ${baseData.sbtiAttainment}% (Trajectoire de température : 1.5°C)
+- Benchmark (Émissions par salarié) : Entreprise : ${baseData.benchmark.yours} t, Secteur : ${baseData.benchmark.sector} t, National : ${baseData.benchmark.national} t
+- Sources d'émissions prioritaires :
+${baseData.sources.map(s => `  * ${t(s.key) || s.id} : ${s.baseVal} tCO2e (${s.pct}%, tendance: ${s.trend})`).join('\n')}
+- Projets et recommandations de décarbonation :
+${state.projects.map(p => `  * ${p.name || t(p.nameKey) || p.id} (${p.scope}) : Réduction de ${p.reduction} tCO2e/an, Budget: ${p.budget} €, Avancement: ${p.progress}%`).join('\n')}
+
+Consignes de réponse :
+1. Réponds en français.
+2. Sois concis, pragmatique et orienté vers l'action.
+3. Utilise les données fournies pour appuyer tes conseils.
+4. Si l'utilisateur pose une question sans rapport avec la décarbonation ou l'empreinte carbone, recentre gentiment la conversation sur le climat et les émissions d'ALAM.`;
+
+    // Add loading indicator
+    const loadingMessage = { sender: 'bot', text: '...' };
+    state.chatMessages.push(loadingMessage);
+    renderChatHistory();
+
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `${systemPrompt}\n\nQuestion de l'utilisateur : ${userText}` }]
+          }
+        ]
+      })
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.text().then(text => {
+          console.error('Gemini API Error Response:', text);
+          throw new Error('Erreur API Gemini: ' + text);
+        });
+      }
+      return response.json();
+    })
+    .then(data => {
+      let botText = "";
+      try {
+        botText = data.candidates[0].content.parts[0].text;
+      } catch (e) {
+        botText = t('bot_default');
+      }
+      
+      loadingMessage.text = botText;
+      renderChatHistory();
+      saveStateToLocalStorage();
+    })
+    .catch(error => {
+      console.error(error);
+      loadingMessage.text = "Désolé, une erreur est survenue lors de la communication avec l'assistant IA.";
+      renderChatHistory();
+      saveStateToLocalStorage();
+    });
+  } else {
+    // Fallback to local mock response
+    setTimeout(() => {
+      let botText = t('bot_default');
+      
+      const lowerText = userText.toLowerCase();
+      if (lowerText.includes('scope 3') || lowerText.includes('scope3') || lowerText.includes('logistique') || lowerText.includes('logistics')) {
+        botText = t('bot_scope3_question');
+      } else if (lowerText.includes('diesel') || lowerText.includes('générateur') || lowerText.includes('generator') || lowerText.includes('solaire') || lowerText.includes('solar')) {
+        botText = t('bot_diesel_question');
+      }
+      
+      if (!state.isOnline) {
+        botText = t('bot_offline_response');
+        state.offlineActionsQueue.push({ type: 'chat_bot_reply', text: botText });
+      }
+      
+      state.chatMessages.push({ sender: 'bot', text: botText });
+      renderChatHistory();
+      saveStateToLocalStorage();
+    }, 600);
+  }
+}
+
 // Bind all DOM events
 function initEventListeners() {
   // Top Navigation Tabs Switcher
@@ -876,7 +977,7 @@ function initEventListeners() {
     });
   }
 
-  // Chat Submission
+  // Chat Submission (Dashboard widget)
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
   if (chatForm && chatInput) {
@@ -884,103 +985,44 @@ function initEventListeners() {
       e.preventDefault();
       const userText = chatInput.value.trim();
       if (!userText) return;
-
-      // Add user message
-      state.chatMessages.push({ sender: 'user', text: userText });
       chatInput.value = '';
+      sendUserMessage(userText);
+    });
+  }
+
+  // Chat Submission (Dedicated full page)
+  const pageChatForm = document.getElementById('page-chat-form');
+  const pageChatInput = document.getElementById('page-chat-input');
+  if (pageChatForm && pageChatInput) {
+    pageChatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const userText = pageChatInput.value.trim();
+      if (!userText) return;
+      pageChatInput.value = '';
+      sendUserMessage(userText);
+    });
+  }
+
+  // Suggested Topics Buttons Click Listeners
+  const topicButtons = document.querySelectorAll('.btn-topic-quick');
+  topicButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const promptText = btn.getAttribute('data-prompt');
+      if (promptText) {
+        sendUserMessage(promptText);
+      }
+    });
+  });
+
+  // Clear Chat History
+  const btnClearChat = document.getElementById('btn-clear-chat-history');
+  if (btnClearChat) {
+    btnClearChat.addEventListener('click', () => {
+      state.chatMessages = [
+        { sender: 'bot', text: 'Bonjour ! Je suis votre conseiller IA ALAM. Comment puis-je vous aider dans votre stratégie de décarbonation aujourd\'hui ?' }
+      ];
       renderChatHistory();
       saveStateToLocalStorage();
-
-      // Trigger bot answer
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-      if (apiKey && state.isOnline) {
-        const systemPrompt = `Tu es l'assistant IA d'ALAM Africa, une application de gestion de l'empreinte carbone pour l'agro-industrie en Afrique.
-Ton rôle est d'analyser les données de carbone de l'entreprise et de conseiller l'utilisateur sur sa stratégie de décarbonation.
-
-Voici les données actuelles de l'entreprise :
-- Émissions Totales YTD : ${baseData.emissionsYTD} tCO2e
-- Répartition par Scope : Scope 1: ${baseData.scopes.scope1} tCO2e, Scope 2: ${baseData.scopes.scope2} tCO2e, Scope 3: ${baseData.scopes.scope3} tCO2e
-- Taux d'atteinte de l'objectif SBTi (2030) : ${baseData.sbtiAttainment}% (Trajectoire de température : 1.5°C)
-- Benchmark (Émissions par salarié) : Entreprise : ${baseData.benchmark.yours} t, Secteur : ${baseData.benchmark.sector} t, National : ${baseData.benchmark.national} t
-- Sources d'émissions prioritaires :
-${baseData.sources.map(s => `  * ${t(s.key) || s.id} : ${s.baseVal} tCO2e (${s.pct}%, tendance: ${s.trend})`).join('\n')}
-- Projets et recommandations de décarbonation :
-${state.projects.map(p => `  * ${p.name || t(p.nameKey) || p.id} (${p.scope}) : Réduction de ${p.reduction} tCO2e/an, Budget: ${p.budget} €, Avancement: ${p.progress}%`).join('\n')}
-
-Consignes de réponse :
-1. Réponds en français.
-2. Sois concis, pragmatique et orienté vers l'action.
-3. Utilise les données fournies pour appuyer tes conseils.
-4. Si l'utilisateur pose une question sans rapport avec la décarbonation ou l'empreinte carbone, recentre gentiment la conversation sur le climat et les émissions d'ALAM.`;
-
-        // Add loading indicator
-        const loadingMessage = { sender: 'bot', text: '...' };
-        state.chatMessages.push(loadingMessage);
-        renderChatHistory();
-
-        fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: `${systemPrompt}\n\nQuestion de l'utilisateur : ${userText}` }]
-              }
-            ]
-          })
-        })
-        .then(response => {
-          if (!response.ok) {
-            return response.text().then(text => {
-              console.error('Gemini API Error Response:', text);
-              throw new Error('Erreur API Gemini: ' + text);
-            });
-          }
-          return response.json();
-        })
-        .then(data => {
-          let botText = "";
-          try {
-            botText = data.candidates[0].content.parts[0].text;
-          } catch (e) {
-            botText = t('bot_default');
-          }
-          
-          loadingMessage.text = botText;
-          renderChatHistory();
-          saveStateToLocalStorage();
-        })
-        .catch(error => {
-          console.error(error);
-          loadingMessage.text = "Désolé, une erreur est survenue lors de la communication avec l'assistant IA.";
-          renderChatHistory();
-          saveStateToLocalStorage();
-        });
-      } else {
-        // Fallback to local mock response
-        setTimeout(() => {
-          let botText = t('bot_default');
-          
-          const lowerText = userText.toLowerCase();
-          if (lowerText.includes('scope 3') || lowerText.includes('scope3') || lowerText.includes('logistique') || lowerText.includes('logistics')) {
-            botText = t('bot_scope3_question');
-          } else if (lowerText.includes('diesel') || lowerText.includes('générateur') || lowerText.includes('generator') || lowerText.includes('solaire') || lowerText.includes('solar')) {
-            botText = t('bot_diesel_question');
-          }
-          
-          if (!state.isOnline) {
-            botText = t('bot_offline_response');
-            state.offlineActionsQueue.push({ type: 'chat_bot_reply', text: botText });
-          }
-          
-          state.chatMessages.push({ sender: 'bot', text: botText });
-          renderChatHistory();
-          saveStateToLocalStorage();
-        }, 600);
-      }
     });
   }
 
@@ -1011,12 +1053,27 @@ Consignes de réponse :
     }
   });
 
-  // Sidebar Menu active states toggle
+  // Sidebar Menu active states toggle & Navigation
   const menuItems = document.querySelectorAll('.menu-item');
   menuItems.forEach(item => {
     item.addEventListener('click', (e) => {
+      e.preventDefault();
       menuItems.forEach(m => m.classList.remove('active'));
       item.classList.add('active');
+      
+      const targetHash = item.getAttribute('href'); // e.g. '#overview', '#ai-advisor'
+      
+      // Synchronize top nav tabs selection if applicable
+      const tabItems = document.querySelectorAll('.tab-item');
+      tabItems.forEach(tItem => {
+        if (tItem.getAttribute('href') === targetHash || (targetHash === '#overview' && tItem.getAttribute('href') === '#dashboard')) {
+          tItem.classList.add('active');
+        } else {
+          tItem.classList.remove('active');
+        }
+      });
+      
+      switchView(targetHash);
     });
   });
 
@@ -1473,25 +1530,41 @@ function parseMarkdown(text) {
 
 // Render bot chatbot messages list
 function renderChatHistory() {
+  // Render Dashboard Card Chat
   const messagesAnchor = document.getElementById('chat-messages-container');
   const overlay = document.getElementById('chat-overlay');
-  if (!messagesAnchor) return;
+  if (messagesAnchor) {
+    messagesAnchor.innerHTML = '';
+    state.chatMessages.forEach(msg => {
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${msg.sender}`;
+      if (msg.sender === 'bot' && msg.text !== '...') {
+        bubble.innerHTML = parseMarkdown(msg.text);
+      } else {
+        bubble.innerText = msg.text;
+      }
+      messagesAnchor.appendChild(bubble);
+    });
+    if (overlay) overlay.scrollTop = overlay.scrollHeight;
+  }
 
-  messagesAnchor.innerHTML = '';
-  
-  state.chatMessages.forEach(msg => {
-    const bubble = document.createElement('div');
-    bubble.className = `chat-bubble ${msg.sender}`;
-    if (msg.sender === 'bot' && msg.text !== '...') {
-      bubble.innerHTML = parseMarkdown(msg.text);
-    } else {
-      bubble.innerText = msg.text;
-    }
-    messagesAnchor.appendChild(bubble);
-  });
-
-  // Automatically scroll chatbot window to bottom on new messages
-  if (overlay) overlay.scrollTop = overlay.scrollHeight;
+  // Render Full Page Advisor Chat
+  const pageMessagesAnchor = document.getElementById('page-chat-messages-container');
+  const pageOverlay = document.getElementById('page-chat-messages-container');
+  if (pageMessagesAnchor) {
+    pageMessagesAnchor.innerHTML = '';
+    state.chatMessages.forEach(msg => {
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${msg.sender}`;
+      if (msg.sender === 'bot' && msg.text !== '...') {
+        bubble.innerHTML = parseMarkdown(msg.text);
+      } else {
+        bubble.innerText = msg.text;
+      }
+      pageMessagesAnchor.appendChild(bubble);
+    });
+    if (pageOverlay) pageOverlay.scrollTop = pageOverlay.scrollHeight;
+  }
 }
 
 // Generate dynamic text report file representing current dashboard metrics and triggers a browser download
@@ -1794,12 +1867,15 @@ function switchView(hash) {
 
   let targetId = 'tab-dashboard';
   if (hash === '#projects') targetId = 'tab-projects';
+  else if (hash === '#ai-advisor') targetId = 'tab-ai-advisor';
   
   const activePanel = document.getElementById(targetId);
   if (activePanel) activePanel.classList.remove('hidden');
 
   if (hash === '#projects') {
     renderProjectsView();
+  } else if (hash === '#ai-advisor') {
+    renderChatHistory();
   }
 }
 
