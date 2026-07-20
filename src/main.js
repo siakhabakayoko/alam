@@ -891,26 +891,93 @@ function initEventListeners() {
       renderChatHistory();
       saveStateToLocalStorage();
 
-      // Trigger bot answer after delay
-      setTimeout(() => {
-        let botText = t('bot_default');
-        
-        const lowerText = userText.toLowerCase();
-        if (lowerText.includes('scope 3') || lowerText.includes('scope3') || lowerText.includes('logistique') || lowerText.includes('logistics')) {
-          botText = t('bot_scope3_question');
-        } else if (lowerText.includes('diesel') || lowerText.includes('générateur') || lowerText.includes('generator') || lowerText.includes('solaire') || lowerText.includes('solar')) {
-          botText = t('bot_diesel_question');
-        }
-        
-        if (!state.isOnline) {
-          botText = t('bot_offline_response');
-          state.offlineActionsQueue.push({ type: 'chat_bot_reply', text: botText });
-        }
-        
-        state.chatMessages.push({ sender: 'bot', text: botText });
+      // Trigger bot answer
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+      if (apiKey && state.isOnline) {
+        const systemPrompt = `Tu es l'assistant IA d'ALAM Africa, une application de gestion de l'empreinte carbone pour l'agro-industrie en Afrique.
+Ton rôle est d'analyser les données de carbone de l'entreprise et de conseiller l'utilisateur sur sa stratégie de décarbonation.
+
+Voici les données actuelles de l'entreprise :
+- Émissions Totales YTD : ${baseData.emissionsYTD} tCO2e
+- Répartition par Scope : Scope 1: ${baseData.scopes.scope1} tCO2e, Scope 2: ${baseData.scopes.scope2} tCO2e, Scope 3: ${baseData.scopes.scope3} tCO2e
+- Taux d'atteinte de l'objectif SBTi (2030) : ${baseData.sbtiAttainment}% (Trajectoire de température : 1.5°C)
+- Benchmark (Émissions par salarié) : Entreprise : ${baseData.benchmark.yours} t, Secteur : ${baseData.benchmark.sector} t, National : ${baseData.benchmark.national} t
+- Sources d'émissions prioritaires :
+${baseData.sources.map(s => `  * ${t(s.key) || s.id} : ${s.baseVal} tCO2e (${s.pct}%, tendance: ${s.trend})`).join('\n')}
+- Projets et recommandations de décarbonation :
+${state.projects.map(p => `  * ${p.name || t(p.nameKey) || p.id} (${p.scope}) : Réduction de ${p.reduction} tCO2e/an, Budget: ${p.budget} €, Avancement: ${p.progress}%`).join('\n')}
+
+Consignes de réponse :
+1. Réponds en français.
+2. Sois concis, pragmatique et orienté vers l'action.
+3. Utilise les données fournies pour appuyer tes conseils.
+4. Si l'utilisateur pose une question sans rapport avec la décarbonation ou l'empreinte carbone, recentre gentiment la conversation sur le climat et les émissions d'ALAM.`;
+
+        // Add loading indicator
+        const loadingMessage = { sender: 'bot', text: '...' };
+        state.chatMessages.push(loadingMessage);
         renderChatHistory();
-        saveStateToLocalStorage();
-      }, 600);
+
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: `${systemPrompt}\n\nQuestion de l'utilisateur : ${userText}` }]
+              }
+            ]
+          })
+        })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Erreur API Gemini');
+          }
+          return response.json();
+        })
+        .then(data => {
+          let botText = "";
+          try {
+            botText = data.candidates[0].content.parts[0].text;
+          } catch (e) {
+            botText = t('bot_default');
+          }
+          
+          loadingMessage.text = botText;
+          renderChatHistory();
+          saveStateToLocalStorage();
+        })
+        .catch(error => {
+          console.error(error);
+          loadingMessage.text = "Désolé, une erreur est survenue lors de la communication avec l'assistant IA.";
+          renderChatHistory();
+          saveStateToLocalStorage();
+        });
+      } else {
+        // Fallback to local mock response
+        setTimeout(() => {
+          let botText = t('bot_default');
+          
+          const lowerText = userText.toLowerCase();
+          if (lowerText.includes('scope 3') || lowerText.includes('scope3') || lowerText.includes('logistique') || lowerText.includes('logistics')) {
+            botText = t('bot_scope3_question');
+          } else if (lowerText.includes('diesel') || lowerText.includes('générateur') || lowerText.includes('generator') || lowerText.includes('solaire') || lowerText.includes('solar')) {
+            botText = t('bot_diesel_question');
+          }
+          
+          if (!state.isOnline) {
+            botText = t('bot_offline_response');
+            state.offlineActionsQueue.push({ type: 'chat_bot_reply', text: botText });
+          }
+          
+          state.chatMessages.push({ sender: 'bot', text: botText });
+          renderChatHistory();
+          saveStateToLocalStorage();
+        }, 600);
+      }
     });
   }
 
@@ -1372,6 +1439,35 @@ function renderRecommendations() {
   }
 }
 
+// Safe HTML escape to prevent XSS
+function escapeHTML(str) {
+  return str.replace(/[&<>'"]/g, 
+    tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag)
+  );
+}
+
+// Basic markdown parser for safe display
+function parseMarkdown(text) {
+  let html = escapeHTML(text);
+  
+  // Bold **text**
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  
+  // Lists
+  html = html.replace(/^(?:-|\*)\s+(.+)$/gm, '<li>$1</li>');
+  
+  // Newlines to <br>
+  html = html.replace(/\n/g, '<br>');
+  
+  return html;
+}
+
 // Render bot chatbot messages list
 function renderChatHistory() {
   const messagesAnchor = document.getElementById('chat-messages-container');
@@ -1383,7 +1479,11 @@ function renderChatHistory() {
   state.chatMessages.forEach(msg => {
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${msg.sender}`;
-    bubble.innerText = msg.text;
+    if (msg.sender === 'bot' && msg.text !== '...') {
+      bubble.innerHTML = parseMarkdown(msg.text);
+    } else {
+      bubble.innerText = msg.text;
+    }
     messagesAnchor.appendChild(bubble);
   });
 
